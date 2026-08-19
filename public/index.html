@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en" id="ht_brw" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DiCopy // discord-backed file server</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <!-- Top Control Bar (nombar) -->
+    <header id="nombar">
+        <div class="nombar-left">
+            <a href="javascript:void(0)" id="btn-root" class="nombar-logo" title="DiCopy Root">
+                <span class="logo-icon">🗄️</span>
+                <span class="logo-text">DiCopy</span>
+            </a>
+            <div id="breadcrumbs" class="breadcrumbs">
+                <!-- Injected breadcrumbs: // / folder / subfolder -->
+            </div>
+        </div>
+
+        <div class="nombar-right">
+            <button id="btn-toggle-search" class="cpr-btn" title="Search / Filter [/]">[srch]</button>
+            <button id="btn-toggle-upload" class="cpr-btn highlight" title="Upload Files / Folders">[bup]</button>
+            <button id="btn-mkdir" class="cpr-btn" title="New Folder">[mkdir]</button>
+            <button id="btn-view-toggle" class="cpr-btn" title="Toggle List/Grid View">[view: ☰]</button>
+            <button id="btn-theme-toggle" class="cpr-btn" title="Change Theme">[theme: 🌓]</button>
+            <button id="btn-user-auth" class="cpr-btn" title="User Login">[👤 login]</button>
+            <a href="/admin" id="btn-nav-admin" class="cpr-btn" title="Admin Dashboard" style="text-decoration:none;">[⚙️ admin]</a>
+            <button id="btn-stats" class="cpr-btn" title="Storage Stats">[stats]</button>
+            <button id="btn-help" class="cpr-btn" title="Help &amp; Hotkeys">[?]</button>
+        </div>
+    </header>
+
+    <!-- Search / Filter Drawer -->
+    <section id="op_search" class="opview" style="display: none;">
+        <div class="opbox search-box">
+            <div class="search-input-group">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="srch_input" placeholder="Filter by filename, extension, or size... (e.g. .mp4, docs, >10M)" autocomplete="off" spellcheck="false">
+                <button id="srch_clear" class="cpr-btn-sm" title="Clear">✕</button>
+            </div>
+            <div class="filter-chips">
+                <button class="chip active" data-filter="all">All</button>
+                <button class="chip" data-filter="media">🎵 Media (Audio/Video)</button>
+                <button class="chip" data-filter="images">🖼️ Images</button>
+                <button class="chip" data-filter="docs">📄 Documents</button>
+                <button class="chip" data-filter="archives">📦 Archives</button>
+                <button class="chip" data-filter="code">💻 Code / Text</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Upload Drawer (up2k style) -->
+    <section id="op_bup" class="opview" style="display: none;">
+        <div class="opbox upload-box" id="drop-zone">
+            <div class="upload-header">
+                <div class="upload-title">
+                    <span class="upload-icon">📤</span>
+                    <span>Discord-Backed Chunked Uploader (up2k)</span>
+                </div>
+                <div class="upload-dest">
+                    <span>Target Directory:</span>
+                    <strong id="upload-target-dir">/</strong>
+                </div>
+            </div>
+
+            <div class="drop-zone-cta">
+                <p class="drop-hint">Drag and drop files or folders here</p>
+                <div class="upload-actions-inline">
+                    <input type="file" id="file-input" multiple style="display:none;">
+                    <input type="file" id="folder-input" webkitdirectory directory multiple style="display:none;">
+                    <button id="btn-browse-files" class="cpr-btn-pri">[Select Files]</button>
+                    <button id="btn-browse-folder" class="cpr-btn-pri">[Select Folder]</button>
+                    <button id="btn-start-upload" class="cpr-btn-accent" disabled>[Start Upload]</button>
+                    <button id="btn-clear-queue" class="cpr-btn-danger" style="display:none;">[Clear Queue]</button>
+                </div>
+            </div>
+
+            <!-- Upload Queue / Progress Display -->
+            <div id="upload-queue-container" style="display:none;">
+                <div class="queue-summary">
+                    <span id="queue-count-text">0 files queued</span>
+                    <span id="queue-speed-text">0 MB/s</span>
+                    <span id="queue-eta-text">-- remaining</span>
+                </div>
+                <div class="up2k-progress-bar-wrap">
+                    <div id="queue-progress-bar" class="up2k-progress-bar" style="width: 0%;"></div>
+                </div>
+                <div id="upload-file-items" class="upload-file-list">
+                    <!-- Dynamic upload progress cards -->
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Selection Multi-Action Bar -->
+    <section id="act_bar" class="act-bar" style="display: none;">
+        <div class="act-bar-content">
+            <span id="act-bar-count">0 items selected (0 B)</span>
+            <div class="act-bar-buttons">
+                <button id="btn-batch-download" class="cpr-btn-sm cpr-btn-pri">[Download Selected]</button>
+                <button id="btn-batch-move" class="cpr-btn-sm highlight">[Move Selected]</button>
+                <button id="btn-batch-delete" class="cpr-btn-sm cpr-btn-danger">[Delete Selected]</button>
+                <button id="btn-deselect-all" class="cpr-btn-sm">[Deselect All]</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Container -->
+    <main id="main-content" class="main-content">
+        <!-- Directory Information & Toolbar Strip -->
+        <div class="dir-strip">
+            <div class="dir-strip-left">
+                <span id="dir-info-text" class="dir-info">Loading...</span>
+            </div>
+            <div class="dir-strip-right">
+                <button id="btn-refresh" class="cpr-btn-sm" title="Refresh">[refresh]</button>
+            </div>
+        </div>
+
+        <!-- File / Folder List View (Table) -->
+        <div id="file-table-wrapper" class="file-view-container">
+            <table class="cpr-table" id="files-table">
+                <thead>
+                    <tr>
+                        <th class="th-chk"><input type="checkbox" id="chk-select-all" title="Select All"></th>
+                        <th class="th-name sortable-th active" id="th-sort-name" title="Sort by Name">File / Folder Name <span class="sort-icon">▲</span></th>
+                        <th class="th-size sortable-th" id="th-sort-size" title="Sort by Size">Size <span class="sort-icon"></span></th>
+                        <th class="th-date sortable-th" id="th-sort-date" title="Sort by Date Modified">Date Modified <span class="sort-icon"></span></th>
+                        <th class="th-acts">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="files-tbody">
+                    <!-- Injected rows -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Grid / Tile View -->
+        <div id="file-grid-wrapper" class="file-grid-container" style="display: none;">
+            <div id="files-grid" class="files-grid">
+                <!-- Injected grid cards -->
+            </div>
+        </div>
+
+        <!-- Empty state -->
+        <div id="empty-state" class="empty-state" style="display: none;">
+            <div class="empty-icon">📂</div>
+            <h3>This directory is empty</h3>
+            <p>To upload files, click the <code>[bup]</code> button above or drag and drop files into this window.</p>
+        </div>
+    </main>
+
+    <!-- Copyparty Bottom Docked Audio Player -->
+    <div id="player-dock" class="player-dock" style="display: none;">
+        <div class="player-dock-inner">
+            <div class="player-left">
+                <button id="btn-player-prev" class="player-ctrl-btn" title="Previous (P)">⏮</button>
+                <button id="btn-player-play" class="player-ctrl-btn player-ctrl-main" title="Play / Pause (Space)">▶</button>
+                <button id="btn-player-next" class="player-ctrl-btn" title="Next (N)">⏭</button>
+                <button id="btn-player-loop" class="player-ctrl-btn" title="Loop Mode">🔁</button>
+                <button id="btn-player-shuffle" class="player-ctrl-btn" title="Shuffle">🔀</button>
+            </div>
+
+            <div class="player-center">
+                <div class="player-track-info">
+                    <span id="player-track-icon">🎵</span>
+                    <span id="player-track-title" class="player-track-title">Track Title</span>
+                    <span id="player-track-time" class="player-track-time">0:00 / 0:00</span>
+                </div>
+                <div class="player-seekbar-wrap" id="player-seekbar-wrap">
+                    <div id="player-seekbar-fill" class="player-seekbar-fill"></div>
+                </div>
+            </div>
+
+            <div class="player-right">
+                <div class="player-volume-wrap">
+                    <button id="btn-player-mute" class="player-vol-icon" title="Mute">🔊</button>
+                    <input type="range" id="player-volume" min="0" max="1" step="0.02" value="0.8" class="player-volume-slider">
+                </div>
+                <button id="btn-player-playlist" class="cpr-btn-sm" title="Playlist">[List (<span id="playlist-count">0</span>)]</button>
+                <button id="btn-player-close" class="player-close-btn" title="Close">&times;</button>
+            </div>
+        </div>
+
+        <!-- Dock Playlist Drawer -->
+        <div id="player-playlist-drawer" class="player-playlist-drawer" style="display: none;">
+            <div class="playlist-header">
+                <span>Playlist</span>
+                <button id="btn-clear-playlist" class="cpr-btn-sm">[Clear]</button>
+            </div>
+            <ul id="playlist-items" class="playlist-items"></ul>
+        </div>
+    </div>
+
+    <!-- Hidden Native Audio Element for Docked Player -->
+    <audio id="dock-audio-elem" preload="metadata"></audio>
+
+    <!-- ── Modals & Lightboxes ── -->
+
+    <!-- Video Modal Player -->
+    <div id="modal-video" class="cpr-modal-overlay" style="display:none;">
+        <div class="cpr-modal cpr-modal-video">
+            <div class="cpr-modal-header">
+                <span id="modal-video-title" class="cpr-modal-title">Video Player</span>
+                <button class="cpr-modal-close" data-close="modal-video">&times;</button>
+            </div>
+            <div class="cpr-modal-body">
+                <div id="video-loader" class="loader-spinner">
+                    <div class="spinner"></div>
+                    <p>Streaming video from Discord...</p>
+                </div>
+                <video id="modal-video-elem" class="cpr-video-element" controls preload="metadata" style="display:none;">
+                    Your browser does not support HTML5 video playback.
+                </video>
+            </div>
+        </div>
+    </div>
+
+    <!-- Image Lightbox Modal -->
+    <div id="modal-image" class="cpr-modal-overlay" style="display:none;">
+        <div class="cpr-modal cpr-modal-image">
+            <div class="cpr-modal-header">
+                <span id="modal-image-title" class="cpr-modal-title">Image Preview</span>
+                <div class="modal-header-actions">
+                    <button id="btn-img-prev" class="cpr-btn-sm" title="Previous Image">◀ Prev</button>
+                    <button id="btn-img-next" class="cpr-btn-sm" title="Next Image">Next ▶</button>
+                    <button class="cpr-modal-close" data-close="modal-image">&times;</button>
+                </div>
+            </div>
+            <div class="cpr-modal-body image-lightbox-body">
+                <div id="image-loader" class="loader-spinner">
+                    <div class="spinner"></div>
+                    <p>Loading image...</p>
+                </div>
+                <img id="modal-image-elem" class="cpr-image-element" alt="Preview" style="display:none;">
+            </div>
+        </div>
+    </div>
+
+    <!-- Text / Code / Markdown Viewer Modal -->
+    <div id="modal-text" class="cpr-modal-overlay" style="display:none;">
+        <div class="cpr-modal cpr-modal-text">
+            <div class="cpr-modal-header">
+                <span id="modal-text-title" class="cpr-modal-title">Text Preview</span>
+                <div class="modal-header-actions">
+                    <button id="btn-copy-text" class="cpr-btn-sm">[Copy Text]</button>
+                    <button class="cpr-modal-close" data-close="modal-text">&times;</button>
+                </div>
+            </div>
+            <div class="cpr-modal-body">
+                <div id="text-loader" class="loader-spinner">
+                    <div class="spinner"></div>
+                    <p>Reading content...</p>
+                </div>
+                <pre id="modal-text-content" class="cpr-code-view" style="display:none;"></pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- Make Directory (mkdir) Modal -->
+    <div id="modal-mkdir" class="cpr-modal-overlay" style="display:none;">
+        <div class="cpr-modal cpr-modal-sm">
+            <div class="cpr-modal-header">
+                <span class="cpr-modal-title">Create New Folder</span>
+                <button class="cpr-modal-close" data-close="modal-mkdir">&times;</button>
+            </div>
+            <div class="cpr-modal-body">
+                <p class="modal-label">Folder Name:</p>
+                <input type="text" id="mkdir-input" class="cpr-input" placeholder="e.g. music, documents, archive_2026" autocomplete="off">
+                <div class="modal-footer-btns">
+                    <button id="btn-mkdir-cancel" class="cpr-btn-sm" data-close="modal-mkdir">Cancel</button>
+                    <button id="btn-mkdir-submit" class="cpr-btn-sm cpr-btn-pri">Create</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rename Modal -->
+    <div id="modal-rename" class="cpr-modal-overlay" style="display:none;">
+        <div class="cpr-modal cpr-modal-sm">
+            <div class="cpr-modal-header">
+                <span class="cpr-modal-title">Rename File</span>
+                <button class="cpr-modal-close" data-close="modal-rename">&times;</button>
+            </div>
+            <div class="cpr-modal-body">
+                <input type="hidden" id="rename-file-id">
+                <p class="modal-label">New Name:</p>
+                <input type="text" id="rename-input" class="cpr-input" autocomplete="off">
+                <div class="modal-footer-btns">
+                    <button id="btn-rename-cancel" class="cpr-btn-sm" data-close="modal-rename">Cancel</button>
+                    <button id="btn-rename-submit" class="cpr-btn-sm cpr-btn-pri">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Move Modal -->
+    <div id="modal-move" class="cpr-modal-overlay" style="display:none;">
+        <div class="cpr-modal cpr-modal-sm">
+            <div class="cpr-modal-header">
+                <span class="cpr-modal-title">📁 [mov] Move Files</span>
+                <button class="cpr-modal-close" data-close="modal-move">&times;</button>
+            </div>
+            <div class="cpr-modal-body">
+                <p id="move-target-info" class="modal-desc">Files to move...</p>
+                <div style="margin-bottom: 12px;">
+                    <label style="display:block; margin-bottom: 6px; font-size: 13px; color: var(--cpr-muted);">Select Existing Folder:</label>
+                    <select id="move-folder-select" class="cpr-input" style="width: 100%; cursor: pointer;">
+                        <option value="/">// [Root Directory]</option>
+                    </select>
+                </div>
+                <div style="margin-bottom: 16px;">
+                    <label style="display:block; margin-bottom: 6px; font-size: 13px; color: var(--cpr-muted);">Or Enter New Folder Path:</label>
+                    <input type="text" id="move-folder-custom" class="cpr-input" placeholder="e.g. /documents/2026" autocomplete="off">
+                </div>
+                <div class="modal-footer-btns">
+                    <button id="btn-move-cancel" class="cpr-btn-sm" data-close="modal-move">Cancel</button>
+                    <button id="btn-move-submit" class="cpr-btn-sm cpr-btn-pri">Move Here</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Login Modal -->
+    <div id="modal-login" class="cpr-modal-overlay" style="display:none;">
+        <div class="cpr-modal cpr-modal-sm">
+            <div class="cpr-modal-header">
+                <span class="cpr-modal-title">👤 User / Admin Login</span>
+                <button class="cpr-modal-close" data-close="modal-login">&times;</button>
+            </div>
+            <div class="cpr-modal-body">
+                <form id="form-site-login">
+                    <div style="margin-bottom: 12px;">
+                        <label style="display:block; margin-bottom: 6px; font-size: 13px; color: var(--fg-weak);">Username (or "admin"):</label>
+                        <input type="text" id="login-username" class="cpr-input" placeholder="Username..." required autocomplete="username">
+                    </div>
+                    <div style="margin-bottom: 16px;">
+                        <label style="display:block; margin-bottom: 6px; font-size: 13px; color: var(--fg-weak);">Password:</label>
+                        <input type="password" id="login-password" class="cpr-input" placeholder="Password..." required autocomplete="current-password">
+                    </div>
+                    <div id="site-login-error" style="color: #f04747; font-size: 12px; margin-bottom: 12px; display: none;"></div>
+                    <div class="modal-footer-btns">
+                        <button type="button" class="cpr-btn-sm" data-close="modal-login">Cancel</button>
+                        <button type="submit" class="cpr-btn-sm cpr-btn-pri">Log In</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Storage Stats Modal -->
+    <div id="modal-stats" class="cpr-modal-overlay" style="display:none;">
+        <div class="cpr-modal cpr-modal-sm">
+            <div class="cpr-modal-header">
+                <span class="cpr-modal-title">📊 Storage &amp; Server Stats</span>
+                <button class="cpr-modal-close" data-close="modal-stats">&times;</button>
+            </div>
+            <div class="cpr-modal-body">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-num" id="stat-total-files">0</div>
+                        <div class="stat-lbl">Total Files</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-num" id="stat-total-folders">0</div>
+                        <div class="stat-lbl">Total Folders</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-num" id="stat-total-size">0 B</div>
+                        <div class="stat-lbl">Total Size</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-num" id="stat-total-chunks">0</div>
+                        <div class="stat-lbl">Discord Chunks</div>
+                    </div>
+                </div>
+                <div class="stat-bot-status">
+                    <span>Discord Bot Status:</span>
+                    <strong id="stat-bot-status-text" style="color: #43b581;">Connected</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Help & Shortcuts Modal -->
+    <div id="modal-help" class="cpr-modal-overlay" style="display:none;">
+        <div class="cpr-modal cpr-modal-sm">
+            <div class="cpr-modal-header">
+                <span class="cpr-modal-title">DiCopy Keyboard Shortcuts</span>
+                <button class="cpr-modal-close" data-close="modal-help">&times;</button>
+            </div>
+            <div class="cpr-modal-body">
+                <table class="shortcuts-table">
+                    <tr><td><code>/</code></td><td>Open search / filter drawer</td></tr>
+                    <tr><td><code>Esc</code></td><td>Close active modals or search</td></tr>
+                    <tr><td><code>Space</code></td><td>Play / Pause audio player</td></tr>
+                    <tr><td><code>n</code> / <code>p</code></td><td>Next / Previous track</td></tr>
+                    <tr><td><code>u</code></td><td>Toggle upload panel</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Copyparty Toast Notification System -->
+    <div id="toast" class="cpr-toast" style="display: none;">
+        <div id="toastt" class="cpr-toast-timer"></div>
+        <div id="toast-body" class="cpr-toast-body">Notification message</div>
+        <button id="toast-close" class="cpr-toast-close">&times;</button>
+    </div>
+
+    <!-- Drag & Drop Full-screen Overlay -->
+    <div id="drag-overlay" class="drag-overlay" style="display: none;">
+        <div class="drag-overlay-box">
+            <span class="drag-icon">📥</span>
+            <h2>Drop files here</h2>
+            <p>DiCopy will upload chunked files directly to Discord</p>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="script.js"></script>
+</body>
+
+</html>

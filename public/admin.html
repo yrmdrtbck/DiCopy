@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DiCopy — Admin Control Panel</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .admin-wrap {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px 16px;
+        }
+        .admin-header-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-u1);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .admin-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--fg-max);
+        }
+        .admin-nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .admin-login-card {
+            max-width: 440px;
+            margin: 60px auto;
+            background: var(--bg-u1);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 24px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        .admin-login-card h2 {
+            font-size: 18px;
+            margin-bottom: 12px;
+            color: var(--fg-max);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .admin-login-card p {
+            font-size: 13px;
+            color: var(--fg-weak);
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+        .perm-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+            background: var(--bg-d1);
+            border: 1px solid var(--border);
+            padding: 12px;
+            border-radius: 4px;
+            margin: 10px 0 16px;
+        }
+        .perm-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            user-select: none;
+            color: var(--fg);
+        }
+        .perm-badge {
+            display: inline-block;
+            padding: 2px 6px;
+            font-size: 11px;
+            font-family: var(--font-mono);
+            border-radius: 3px;
+            background: var(--bg-u3);
+            border: 1px solid var(--border);
+            margin-right: 3px;
+            margin-bottom: 3px;
+            color: var(--a);
+        }
+        .perm-badge.disabled {
+            opacity: 0.35;
+            color: var(--fg-weak);
+            text-decoration: line-through;
+        }
+        .user-status-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            font-family: var(--font-mono);
+        }
+        .user-status-active {
+            background: rgba(67, 181, 129, 0.2);
+            color: #43b581;
+            border: 1px solid rgba(67, 181, 129, 0.4);
+        }
+        .user-status-inactive {
+            background: rgba(240, 71, 71, 0.2);
+            color: #f04747;
+            border: 1px solid rgba(240, 71, 71, 0.4);
+        }
+        .card-section {
+            background: var(--bg-u1);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 18px 20px;
+            margin-bottom: 24px;
+        }
+        .card-section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .card-section-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--fg-max);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Main Top Navigation -->
+    <header class="nombar">
+        <div class="nombar-left">
+            <a href="/" class="nombar-logo">// DiCopy</a>
+            <span style="color: var(--fg-weak); font-size: 13px;">| Admin Panel</span>
+        </div>
+        <div class="nombar-right">
+            <button id="btn-theme-toggle" class="cpr-btn-sm" title="Change Theme">[theme: dark]</button>
+            <a href="/" class="cpr-btn-sm cpr-btn-pri" style="text-decoration: none;">[📁 File Browser]</a>
+            <button id="btn-admin-logout" class="cpr-btn-sm cpr-btn-danger" style="display: none;">[Log Out]</button>
+        </div>
+    </header>
+
+    <!-- Admin Login Screen (Shown when unauthenticated) -->
+    <div id="section-admin-login" class="admin-wrap" style="display: none;">
+        <div class="admin-login-card">
+            <h2>🔑 Administrator Login</h2>
+            <p>Enter the <strong>ADMIN_PASSWORD</strong> from your <code>.env</code> file to access user management and access control settings.</p>
+            <form id="form-admin-login">
+                <div style="margin-bottom: 16px;">
+                    <label style="display:block; margin-bottom: 6px; font-size: 13px; color: var(--fg-weak);">Admin Password:</label>
+                    <input type="password" id="input-admin-password" class="cpr-input" placeholder="Admin password..." required autocomplete="current-password" autofocus>
+                </div>
+                <div id="login-error-msg" style="color: #f04747; font-size: 12px; margin-bottom: 12px; display: none;"></div>
+                <button type="submit" id="btn-submit-admin-login" class="cpr-btn cpr-btn-pri" style="width: 100%;">Log In</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Admin Dashboard Screen (Shown when logged in) -->
+    <div id="section-admin-dashboard" class="admin-wrap" style="display: none;">
+        <!-- Header Info & Actions -->
+        <div class="admin-header-bar">
+            <div class="admin-brand">
+                <span>🛡️ Administrator Control Panel</span>
+                <span class="user-status-badge user-status-active">ADMIN ACTIVE</span>
+            </div>
+            <div class="admin-nav-actions">
+                <button id="btn-open-create-modal" class="cpr-btn-sm cpr-btn-pri">[+ Add New User]</button>
+                <button id="btn-refresh-users" class="cpr-btn-sm">[Refresh]</button>
+            </div>
+        </div>
+
+        <!-- System Stats Grid -->
+        <div class="stats-grid" style="margin-bottom: 24px;">
+            <div class="stat-card">
+                <div class="stat-num" id="stat-users-count">0</div>
+                <div class="stat-lbl">Registered Users</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-num" id="stat-active-users">0</div>
+                <div class="stat-lbl">Active Users</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-num" id="stat-total-files">0</div>
+                <div class="stat-lbl">Total Files</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-num" id="stat-total-size">0 B</div>
+                <div class="stat-lbl">Discord Storage</div>
+            </div>
+        </div>
+
+        <!-- Guest / Public Policy Card Section -->
+        <div class="card-section">
+            <div class="card-section-header">
+                <div class="card-section-title">
+                    <span>🌐 Guest (Public / Unregistered) Permissions &amp; Privacy Settings</span>
+                </div>
+                <div style="font-size: 12px; color: var(--fg-weak);">
+                    Permissions and folder access rules applied to all unauthenticated visitors.
+                </div>
+            </div>
+
+            <form id="form-guest-policy">
+                <div style="margin-bottom: 8px;">
+                    <label style="font-size: 13px; color: var(--fg-max); font-weight: 600;">Guest Permissions:</label>
+                </div>
+                <div class="perm-grid">
+                    <label class="perm-label">
+                        <input type="checkbox" id="guest-perm-read" checked>
+                        <span>👁️ View &amp; Download [read]</span>
+                    </label>
+                    <label class="perm-label">
+                        <input type="checkbox" id="guest-perm-upload" checked>
+                        <span>📤 Upload [upload]</span>
+                    </label>
+                    <label class="perm-label">
+                        <input type="checkbox" id="guest-perm-rename">
+                        <span>✏️ Rename [rename]</span>
+                    </label>
+                    <label class="perm-label">
+                        <input type="checkbox" id="guest-perm-move">
+                        <span>📁 Move [move]</span>
+                    </label>
+                    <label class="perm-label">
+                        <input type="checkbox" id="guest-perm-mkdir">
+                        <span>📂 Create Folder [mkdir]</span>
+                    </label>
+                    <label class="perm-label">
+                        <input type="checkbox" id="guest-perm-delete">
+                        <span>🗑️ Delete [delete]</span>
+                    </label>
+                </div>
+
+                <div style="margin-top: 14px; margin-bottom: 8px;">
+                    <label style="font-size: 13px; color: var(--fg-max); font-weight: 600;">Guest Folder Access Mode:</label>
+                </div>
+                <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 12px; background: var(--bg-d1); border: 1px solid var(--border); padding: 10px 14px; border-radius: 4px;">
+                    <label class="perm-label">
+                        <input type="radio" name="guest-access-mode" value="all" checked>
+                        <span>🌐 All Folders and Files Allowed</span>
+                    </label>
+                    <label class="perm-label">
+                        <input type="radio" name="guest-access-mode" value="blacklist">
+                        <span>🚫 Hide Selected Folders (Blacklist)</span>
+                    </label>
+                    <label class="perm-label">
+                        <input type="radio" name="guest-access-mode" value="whitelist">
+                        <span>✅ Allow Only Selected Folders (Whitelist)</span>
+                    </label>
+                </div>
+
+                <div id="guest-paths-container" style="display: none; margin-bottom: 14px;">
+                    <div class="folder-picker-box">
+                        <div class="folder-picker-header">
+                            <span id="guest-picker-title" style="font-weight: 600; color: var(--fg-max);">📁 Select Folders:</span>
+                            <div style="display: flex; gap: 6px;">
+                                <button type="button" id="btn-guest-select-all" class="cpr-btn-sm">[Select All]</button>
+                                <button type="button" id="btn-guest-deselect-all" class="cpr-btn-sm">[Clear Selection]</button>
+                            </div>
+                        </div>
+                        <div id="guest-folder-list" class="folder-picker-list">
+                            <!-- Dynamic folder checkboxes -->
+                        </div>
+                        <div class="folder-add-inline">
+                            <input type="text" id="guest-add-custom-folder" class="cpr-input" placeholder="e.g. /new_folder (Optional custom path)">
+                            <button type="button" id="btn-guest-add-folder" class="cpr-btn-sm">[+ Add]</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                    <button type="submit" id="btn-save-guest-policy" class="cpr-btn-sm cpr-btn-pri">[💾 Save Guest Settings]</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Users Table Section -->
+        <div class="card-section">
+            <div class="card-section-header">
+                <div class="card-section-title">
+                    <span>👥 Registered Users &amp; Permission / Privacy Matrix</span>
+                </div>
+                <div style="font-size: 12px; color: var(--fg-weak);">
+                    Users log in with their credentials to access customized permissions and folder isolation.
+                </div>
+            </div>
+
+            <div class="file-view-container" style="border: none;">
+                <table class="cpr-table" id="users-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 140px;">Username</th>
+                            <th style="width: 90px; text-align: center;">Status</th>
+                            <th>Permissions</th>
+                            <th style="width: 220px;">Folder Access / Hidden</th>
+                            <th style="width: 140px; text-align: right;">Created Date</th>
+                            <th style="width: 160px; text-align: right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="users-tbody">
+                        <tr>
+                            <td colspan="6" style="text-align: center; color: var(--fg-weak); padding: 24px;">
+                                Loading...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create User Modal -->
+    <div id="modal-create-user" class="cpr-modal-overlay" style="display:none;">
+        <div class="cpr-modal cpr-modal-md">
+            <div class="cpr-modal-header">
+                <span class="cpr-modal-title">👤 Create New User</span>
+                <button class="cpr-modal-close" data-close="modal-create-user">&times;</button>
+            </div>
+            <div class="cpr-modal-body">
+                <form id="form-create-user">
+                    <div style="display: flex; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;">
+                        <div style="flex: 1; min-width: 180px;">
+                            <label style="display:block; margin-bottom: 6px; font-size: 13px; color: var(--fg-weak);">Username:</label>
+                            <input type="text" id="new-user-username" class="cpr-input" placeholder="sample_user" required autocomplete="off">
+                        </div>
+                        <div style="flex: 1; min-width: 180px;">
+                            <label style="display:block; margin-bottom: 6px; font-size: 13px; color: var(--fg-weak);">Password (At least 4 characters):</label>
+                            <input type="password" id="new-user-password" class="cpr-input" placeholder="Password..." required autocomplete="off">
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom: 8px;">
+                        <label style="font-size: 13px; color: var(--fg-max); font-weight: 600;">User Permissions:</label>
+                    </div>
+
+                    <div class="perm-grid">
+                        <label class="perm-label">
+                            <input type="checkbox" id="new-perm-read" checked>
+                            <span>👁️ View &amp; Download [read]</span>
+                        </label>
+                        <label class="perm-label">
+                            <input type="checkbox" id="new-perm-upload" checked>
+                            <span>📤 Upload [upload]</span>
+                        </label>
+                        <label class="perm-label">
+                            <input type="checkbox" id="new-perm-rename" checked>
+                            <span>✏️ Rename [rename]</span>
+                        </label>
+                        <label class="perm-label">
+                            <input type="checkbox" id="new-perm-move" checked>
+                            <span>📁 Move [move]</span>
+                        </label>
+                        <label class="perm-label">
+                            <input type="checkbox" id="new-perm-mkdir" checked>
+                            <span>📂 Create Folder [mkdir]</span>
+                        </label>
+                        <label class="perm-label">
+                            <input type="checkbox" id="new-perm-delete">
+                            <span>🗑️ Delete [delete]</span>
+                        </label>
+                    </div>
+
+                    <div style="margin-top: 14px; margin-bottom: 8px;">
+                        <label style="font-size: 13px; color: var(--fg-max); font-weight: 600;">📁 Folder Access / Privacy Rules:</label>
+                    </div>
+                    <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; background: var(--bg-d1); border: 1px solid var(--border); padding: 10px 12px; border-radius: 4px;">
+                        <label class="perm-label">
+                            <input type="radio" name="new-user-access-mode" value="all" checked>
+                            <span>All Open</span>
+                        </label>
+                        <label class="perm-label">
+                            <input type="radio" name="new-user-access-mode" value="blacklist">
+                            <span>Hide Selected (Blacklist)</span>
+                        </label>
+                        <label class="perm-label">
+                            <input type="radio" name="new-user-access-mode" value="whitelist">
+                            <span>Allow Only Selected (Whitelist)</span>
+                        </label>
+                    </div>
+
+                    <div id="new-user-paths-container" style="display: none; margin-bottom: 14px;">
+                        <div class="folder-picker-box">
+                            <div class="folder-picker-header">
+                                <span id="new-user-picker-title" style="font-weight: 600; color: var(--fg-max);">📁 Select Folders:</span>
+                                <div style="display: flex; gap: 6px;">
+                                    <button type="button" id="btn-new-user-select-all" class="cpr-btn-sm">[Select All]</button>
+                                    <button type="button" id="btn-new-user-deselect-all" class="cpr-btn-sm">[Clear Selection]</button>
+                                </div>
+                            </div>
+                            <div id="new-user-folder-list" class="folder-picker-list">
+                                <!-- Dynamic folder checkboxes -->
+                            </div>
+                            <div class="folder-add-inline">
+                                <input type="text" id="new-user-add-custom-folder" class="cpr-input" placeholder="e.g. /new_folder (Optional custom path)">
+                                <button type="button" id="btn-new-user-add-folder" class="cpr-btn-sm">[+ Add]</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom: 18px;">
+                        <label class="perm-label">
+                            <input type="checkbox" id="new-user-active" checked>
+                            <span style="font-weight: 600;">Account Active (Can log in)</span>
+                        </label>
+                    </div>
+
+                    <div id="create-user-error" style="color: #f04747; font-size: 12px; margin-bottom: 12px; display: none;"></div>
+
+                    <div class="modal-footer-btns">
+                        <button type="button" class="cpr-btn-sm" data-close="modal-create-user">Cancel</button>
+                        <button type="submit" class="cpr-btn-sm cpr-btn-pri">Save User</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit User Modal -->
+    <div id="modal-edit-user" class="cpr-modal-overlay" style="display:none;">
+        <div class="cpr-modal cpr-modal-md">
+            <div class="cpr-modal-header">
+                <span class="cpr-modal-title">⚙️ Edit User Permissions &amp; Restrictions</span>
+                <button class="cpr-modal-close" data-close="modal-edit-user">&times;</button>
+            </div>
+            <div class="cpr-modal-body">
+                <form id="form-edit-user">
+                    <input type="hidden" id="edit-user-id">
+                    <div style="margin-bottom: 12px;">
+                        <p id="edit-user-info" style="font-size: 14px; font-weight: 600; color: var(--fg-max);"></p>
+                    </div>
+
+                    <div style="margin-bottom: 14px;">
+                        <label style="display:block; margin-bottom: 6px; font-size: 13px; color: var(--fg-weak);">New Password (Leave blank to keep unchanged):</label>
+                        <input type="password" id="edit-user-password" class="cpr-input" placeholder="New password (optional)..." autocomplete="off">
+                    </div>
+
+                    <div style="margin-bottom: 8px;">
+                        <label style="font-size: 13px; color: var(--fg-max); font-weight: 600;">User Permissions:</label>
+                    </div>
+
+                    <div class="perm-grid">
+                        <label class="perm-label">
+                            <input type="checkbox" id="edit-perm-read">
+                            <span>👁️ View &amp; Download [read]</span>
+                        </label>
+                        <label class="perm-label">
+                            <input type="checkbox" id="edit-perm-upload">
+                            <span>📤 Upload [upload]</span>
+                        </label>
+                        <label class="perm-label">
+                            <input type="checkbox" id="edit-perm-rename">
+                            <span>✏️ Rename [rename]</span>
+                        </label>
+                        <label class="perm-label">
+                            <input type="checkbox" id="edit-perm-move">
+                            <span>📁 Move [move]</span>
+                        </label>
+                        <label class="perm-label">
+                            <input type="checkbox" id="edit-perm-mkdir">
+                            <span>📂 Create Folder [mkdir]</span>
+                        </label>
+                        <label class="perm-label">
+                            <input type="checkbox" id="edit-perm-delete">
+                            <span>🗑️ Delete [delete]</span>
+                        </label>
+                    </div>
+
+                    <div style="margin-top: 14px; margin-bottom: 8px;">
+                        <label style="font-size: 13px; color: var(--fg-max); font-weight: 600;">📁 Folder Access / Privacy Rules:</label>
+                    </div>
+                    <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; background: var(--bg-d1); border: 1px solid var(--border); padding: 10px 12px; border-radius: 4px;">
+                        <label class="perm-label">
+                            <input type="radio" name="edit-user-access-mode" value="all" checked>
+                            <span>All Open</span>
+                        </label>
+                        <label class="perm-label">
+                            <input type="radio" name="edit-user-access-mode" value="blacklist">
+                            <span>Hide Selected (Blacklist)</span>
+                        </label>
+                        <label class="perm-label">
+                            <input type="radio" name="edit-user-access-mode" value="whitelist">
+                            <span>Allow Only Selected (Whitelist)</span>
+                        </label>
+                    </div>
+
+                    <div id="edit-user-paths-container" style="display: none; margin-bottom: 14px;">
+                        <div class="folder-picker-box">
+                            <div class="folder-picker-header">
+                                <span id="edit-user-picker-title" style="font-weight: 600; color: var(--fg-max);">📁 Select Folders:</span>
+                                <div style="display: flex; gap: 6px;">
+                                    <button type="button" id="btn-edit-user-select-all" class="cpr-btn-sm">[Select All]</button>
+                                    <button type="button" id="btn-edit-user-deselect-all" class="cpr-btn-sm">[Clear Selection]</button>
+                                </div>
+                            </div>
+                            <div id="edit-user-folder-list" class="folder-picker-list">
+                                <!-- Dynamic folder checkboxes -->
+                            </div>
+                            <div class="folder-add-inline">
+                                <input type="text" id="edit-user-add-custom-folder" class="cpr-input" placeholder="e.g. /new_folder (Optional custom path)">
+                                <button type="button" id="btn-edit-user-add-folder" class="cpr-btn-sm">[+ Add]</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom: 18px;">
+                        <label class="perm-label">
+                            <input type="checkbox" id="edit-user-active">
+                            <span style="font-weight: 600;">Account Active</span>
+                        </label>
+                    </div>
+
+                    <div id="edit-user-error" style="color: #f04747; font-size: 12px; margin-bottom: 12px; display: none;"></div>
+
+                    <div class="modal-footer-btns">
+                        <button type="button" class="cpr-btn-sm" data-close="modal-edit-user">Cancel</button>
+                        <button type="submit" class="cpr-btn-sm cpr-btn-pri">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Copyparty Toast Notification System -->
+    <div id="toast" class="cpr-toast" style="display: none;">
+        <div id="toastt" class="cpr-toast-timer"></div>
+        <div id="toast-body" class="cpr-toast-body">Notification message</div>
+        <button id="toast-close" class="cpr-toast-close">&times;</button>
+    </div>
+
+    <script src="admin.js"></script>
+</body>
+
+</html>
